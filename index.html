@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>312</title>
+<title>Game</title>
 <style>
 :root{
   --bg0:#0a0f1e; --bg1:#101830; --surface:#151f38; --surface2:#1b2745; --line:#2b3760;
@@ -28,7 +28,7 @@ button:focus-visible{outline:2px solid var(--info);outline-offset:2px}
 ::-webkit-scrollbar-thumb{background:linear-gradient(var(--info),var(--violet));border-radius:8px;border:2px solid var(--bg1)}
 ::-webkit-scrollbar-thumb:hover{background:linear-gradient(var(--violet),var(--magenta))}
 
-/* ===== СЦЕНЫ ===== */
+
 #scenes{position:fixed;inset:0;z-index:0}
 .scene{position:absolute;inset:0;opacity:0;transition:opacity .7s ease}
 .scene.on{opacity:1}
@@ -38,12 +38,12 @@ button:focus-visible{outline:2px solid var(--info);outline-offset:2px}
 #vignette{position:fixed;inset:0;z-index:1;pointer-events:none;
   background:radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(4,8,20,.72) 100%)}
 
-/* ===== КАРКАС ===== */
+
 #app{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;max-width:1160px;margin:0 auto;padding:14px 18px 18px}
 .screen{display:none;flex:1;min-height:0;flex-direction:column}
 .screen.on{display:flex}
 
-/* ===== HUD ===== */
+/*  HUD  */
 #hud{background:linear-gradient(160deg,rgba(21,31,56,.92),rgba(16,24,48,.92));
   border:1px solid var(--line);border-radius:var(--r);padding:12px 16px;box-shadow:var(--shadow);backdrop-filter:blur(8px)}
 .hud-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
@@ -86,7 +86,7 @@ button:focus-visible{outline:2px solid var(--info);outline-offset:2px}
 .chip.rentwarn{color:var(--warn);border-color:#6b5a26;background:#2a2410}
 .chip.renttoday{color:var(--fat2);border-color:#6b4326;background:#2a1c10}
 
-/* ===== СЦЕНА ИГРЫ ===== */
+
 #stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:18px 0;overflow-y:auto}
 .panel{width:min(600px,100%);background:linear-gradient(165deg,rgba(23,33,60,.94),rgba(15,23,44,.96));
   border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:26px 28px;backdrop-filter:blur(10px);
@@ -133,7 +133,7 @@ button:focus-visible{outline:2px solid var(--info);outline-offset:2px}
 .btnrow{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
 .btnrow .btn{flex:1;min-width:140px}
 
-/* ===== ИТОГИ ДНЯ ===== */
+
 .sum-lines{display:flex;flex-direction:column;gap:2px;margin:6px 0 14px}
 .sum-line{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:10px;font-size:14px}
 .sum-line:nth-child(odd){background:rgba(255,255,255,.03)}
@@ -146,7 +146,7 @@ button:focus-visible{outline:2px solid var(--info);outline-offset:2px}
 .sum-total .val{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
 .fat-note{font-size:13px;color:var(--muted);margin-top:8px;text-align:center}
 
-/* ===== СТАРТ / ФИНАЛ ===== */
+
 #startScreen,#endScreen{align-items:center;justify-content:center;overflow-y:auto}
 .hero{width:min(680px,100%);text-align:center;padding:20px 0}
 .hero-kicker{font-size:12px;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:var(--info);margin-bottom:10px}
