@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>312</title>
+<style>
+:root{
+  --bg0:#0a0f1e; --bg1:#101830; --surface:#151f38; --surface2:#1b2745; --line:#2b3760;
+  --ink:#eef2fb; --muted:#94a1c2; --dim:#6b7799;
+  --money:#3fd68c; --money-deep:#17a56b;
+  --fat1:#ffc24b; --fat2:#ff8a3d; --fat3:#ff4d6d;
+  --info:#5aa7ff; --violet:#a78bfa; --magenta:#ff5da2; --teal:#2dd4bf;
+  --danger:#ff4d6d; --warn:#ffc24b;
+  --r:16px; --shadow:0 18px 50px rgba(3,7,18,.55);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  background:var(--bg0); color:var(--ink); overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+button:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--bg1);border-radius:8px}
+::-webkit-scrollbar-thumb{background:linear-gradient(var(--info),var(--violet));border-radius:8px;border:2px solid var(--bg1)}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(var(--violet),var(--magenta))}
+
+/* ===== СЦЕНЫ ===== */
+#scenes{position:fixed;inset:0;z-index:0}
+.scene{position:absolute;inset:0;opacity:0;transition:opacity .7s ease}
+.scene.on{opacity:1}
+.scene svg{width:100%;height:100%;display:block}
+#grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.06;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E")}
+#vignette{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(4,8,20,.72) 100%)}
+
+/* ===== КАРКАС ===== */
+#app{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;max-width:1160px;margin:0 auto;padding:14px 18px 18px}
+.screen{display:none;flex:1;min-height:0;flex-direction:column}
+.screen.on{display:flex}
+
+/* ===== HUD ===== */
+#hud{background:linear-gradient(160deg,rgba(21,31,56,.92),rgba(16,24,48,.92));
+  border:1px solid var(--line);border-radius:var(--r);padding:12px 16px;box-shadow:var(--shadow);backdrop-filter:blur(8px)}
+.hud-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.day-chip{display:flex;flex-direction:column;gap:2px;min-width:118px}
+.day-chip b{font-size:20px;letter-spacing:.3px}
+.day-chip span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1.2px}
+.hud-money{flex:1;min-width:200px}
+.money-row{display:flex;align-items:baseline;gap:8px}
+.money-val{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--money);transition:color .3s}
+.money-val.low{color:var(--warn)} .money-val.crit{color:var(--danger)}
+.money-goal{font-size:12px;color:var(--muted)}
+.bar{height:8px;background:#0d1428;border-radius:6px;overflow:hidden;margin-top:5px;border:1px solid #223055}
+.bar>i{display:block;height:100%;border-radius:6px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+#goalBar>i{background:linear-gradient(90deg,var(--money-deep),var(--money),#a7f3d0)}
+.hud-fat{min-width:210px;flex:1}
+.fat-row{display:flex;justify-content:space-between;align-items:baseline;font-size:12px}
+.fat-band{font-weight:700}
+#fatBar{position:relative}
+#fatBar>i{background:linear-gradient(90deg,var(--fat1),var(--fat2),var(--fat3))}
+.fat-ticks{position:absolute;inset:0;display:flex;pointer-events:none}
+.fat-ticks s{position:absolute;top:-2px;bottom:-2px;width:1px;background:rgba(238,242,251,.28)}
+.hud-btns{display:flex;gap:8px;flex-wrap:wrap}
+.hbtn{position:relative;display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:11px;
+  background:var(--surface2);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--ink);
+  transition:transform .15s,border-color .15s,background .15s}
+.hbtn:hover{transform:translateY(-2px);border-color:var(--info);background:#223055}
+.hbtn .badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;
+  background:var(--magenta);color:#1a0712;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.hud-sub{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
+#monthStrip{display:flex;gap:3px;flex:1;min-width:220px}
+.mcell{flex:1;height:14px;border-radius:4px;background:#1a2440;border:1px solid #243158;position:relative;transition:background .3s}
+.mcell.we{background:#232f56}
+.mcell.rent::after{content:"";position:absolute;left:50%;top:50%;width:5px;height:5px;transform:translate(-50%,-50%);border-radius:2px;background:var(--warn)}
+.mcell.past{background:#2e4a3f;border-color:#3a5f4f}
+.mcell.past.we{background:#3a3f63}
+.mcell.now{background:linear-gradient(135deg,var(--info),var(--violet));border-color:var(--info);box-shadow:0 0 10px rgba(90,167,255,.6)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:9px;font-size:12px;font-weight:600;
+  background:var(--surface2);border:1px solid var(--line);color:var(--muted)}
+.chip.salary{color:var(--money);border-color:#2b5a45}
+.chip.rentwarn{color:var(--warn);border-color:#6b5a26;background:#2a2410}
+.chip.renttoday{color:var(--fat2);border-color:#6b4326;background:#2a1c10}
+
+/* ===== СЦЕНА ИГРЫ ===== */
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:18px 0;overflow-y:auto}
+.panel{width:min(600px,100%);background:linear-gradient(165deg,rgba(23,33,60,.94),rgba(15,23,44,.96));
+  border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:26px 28px;backdrop-filter:blur(10px);
+  animation:rise .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.phase-tag{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;
+  color:var(--info);background:rgba(90,167,255,.1);border:1px solid rgba(90,167,255,.35);padding:5px 11px;border-radius:8px;margin-bottom:14px}
+.phase-tag.evening{color:var(--fat1);background:rgba(255,194,75,.1);border-color:rgba(255,194,75,.35)}
+.phase-tag.special{color:var(--fat3);background:rgba(255,77,109,.1);border-color:rgba(255,77,109,.35)}
+.card-head{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.card-ico{font-size:42px;line-height:1;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
+.card-title{font-size:22px;font-weight:800}
+.rarity{font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;border-radius:6px;margin-top:4px;display:inline-block}
+.rarity.simple{color:var(--teal);background:rgba(45,212,191,.12);border:1px solid rgba(45,212,191,.4)}
+.rarity.medium{color:var(--violet);background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.4)}
+.rarity.rare{color:var(--magenta);background:rgba(255,93,162,.12);border:1px solid rgba(255,93,162,.4)}
+.card-text{font-size:15px;line-height:1.6;color:#cdd6ec;margin-bottom:18px}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;flex-direction:column;gap:6px;text-align:left;padding:14px 16px;border-radius:14px;
+  background:var(--surface2);border:1px solid var(--line);transition:transform .15s,border-color .15s,box-shadow .15s}
+.opt:hover:not(:disabled){transform:translateY(-2px);border-color:var(--info);box-shadow:0 8px 22px rgba(90,167,255,.18)}
+.opt:active:not(:disabled){transform:scale(.985)}
+.opt:disabled{opacity:.45;cursor:not-allowed}
+.opt b{font-size:15px}
+.fx{display:flex;gap:6px;flex-wrap:wrap}
+.fx span{font-size:12px;font-weight:700;padding:3px 8px;border-radius:7px;font-variant-numeric:tabular-nums}
+.fx .neg{color:var(--fat3);background:rgba(255,77,109,.12)}
+.fx .pos{color:var(--money);background:rgba(63,214,140,.12)}
+.fx .fat{color:var(--fat1);background:rgba(255,194,75,.12)}
+.fx .neu{color:var(--muted);background:rgba(148,161,194,.1)}
+.fx .lock{color:var(--danger);background:rgba(255,77,109,.15)}
+.quiet-ico{font-size:52px;text-align:center;margin:6px 0 12px}
+.quiet-text{text-align:center;font-size:17px;color:#cdd6ec;line-height:1.6;margin-bottom:20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 22px;border-radius:13px;font-size:15px;font-weight:700;
+  transition:transform .15s,box-shadow .15s,filter .15s}
+.btn:hover{transform:translateY(-2px)} .btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(135deg,var(--info),var(--violet));color:#0a0f1e;box-shadow:0 8px 24px rgba(90,167,255,.3)}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn.money{background:linear-gradient(135deg,var(--money-deep),var(--money));color:#04140c;box-shadow:0 8px 24px rgba(63,214,140,.28)}
+.btn.ghost{background:var(--surface2);border:1px solid var(--line);color:var(--ink)}
+.btn.ghost:hover{border-color:var(--info)}
+.btn.danger{background:linear-gradient(135deg,#c22743,var(--danger));color:#fff}
+.btn.block{width:100%}
+.btnrow{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.btnrow .btn{flex:1;min-width:140px}
+
+/* ===== ИТОГИ ДНЯ ===== */
+.sum-lines{display:flex;flex-direction:column;gap:2px;margin:6px 0 14px}
+.sum-line{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:10px;font-size:14px}
+.sum-line:nth-child(odd){background:rgba(255,255,255,.03)}
+.sum-line .lbl{color:#c3cde6;display:flex;align-items:center;gap:8px}
+.sum-line .val{font-weight:800;font-variant-numeric:tabular-nums}
+.sum-line .val.pos{color:var(--money)} .sum-line .val.neg{color:var(--fat3)} .sum-line .val.zero{color:var(--dim)}
+.sum-line.fatal{background:rgba(255,77,109,.14);border:1px solid rgba(255,77,109,.4)}
+.sum-total{display:flex;justify-content:space-between;align-items:center;padding:14px 12px;border-top:1px solid var(--line);margin-top:6px}
+.sum-total .lbl{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.sum-total .val{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.fat-note{font-size:13px;color:var(--muted);margin-top:8px;text-align:center}
+
+/* ===== СТАРТ / ФИНАЛ ===== */
+#startScreen,#endScreen{align-items:center;justify-content:center;overflow-y:auto}
+.hero{width:min(680px,100%);text-align:center;padding:20px 0}
+.hero-kicker{font-size:12px;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:var(--info);margin-bottom:10px}
+.hero h1{font-size:clamp(46px,9vw,84px);font-weight:900;line-height:.95;letter-spacing:-1px;
+  background:linear-gradient(120deg,#eef2fb 20%,var(--money) 55%,var(--info) 90%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 6px 24px rgba(63,214,140,.25))}
+.hero-sub{font-size:16px;color:var(--muted);margin:12px 0 22px}
+.rule-chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:22px}
+.rule-chips .chip{font-size:13px;color:var(--ink)}
+.start-rules{background:rgba(21,31,56,.85);border:1px solid var(--line);border-radius:16px;padding:18px 22px;text-align:left;margin-bottom:22px;backdrop-filter:blur(8px)}
+.start-rules li{font-size:14px;line-height:1.7;color:#c3cde6;margin-left:18px}
+.start-rules li::marker{color:var(--money)}
+.verdict{font-size:clamp(34px,6vw,56px);font-weight:900;margin-bottom:6px}
+.verdict.win{color:var(--money)} .verdict.lose{color:var(--warn)} .verdict.bust{color:var(--danger)}
+.end-sub{color:var(--muted);font-size:15px;margin-bottom:20px}
+.end-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:18px}
+.stat{background:rgba(21,31,56,.85);border:1px solid var(--line);border-radius:13px;padding:12px}
+.stat b{display:block;font-size:21px;font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+.debrief{background:rgba(21,31,56,.85);border:1px solid var(--line);border-radius:16px;padding:18px 20px;text-align:left;margin-bottom:16px;backdrop-filter:blur(8px)}
+.debrief h3{font-size:13px;text-transform:uppercase;letter-spacing:1.4px;color:var(--muted);margin-bottom:12px}
+.drow{display:grid;grid-template-columns:150px 1fr 92px;align-items:center;gap:10px;padding:6px 0;font-size:13px}
+.drow .dname{color:#c3cde6}
+.dbar{height:9px;background:#0d1428;border-radius:5px;overflow:hidden}
+.dbar>i{display:block;height:100%;border-radius:5px}
+.drow .dval{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.counterfact{background:rgba(255,93,162,.08);border:1px solid rgba(255,93,162,.35);border-radius:13px;padding:13px 16px;font-size:14px;line-height:1.55;color:#f4d3e4;margin-bottom:18px;text-align:left}
+
+
+#overlay{position:fixed;inset:0;z-index:50;background:rgba(5,9,22,.7);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:20px}
+#overlay.on{display:flex}
+.modal{width:min(760px,100%);max-height:84vh;display:flex;flex-direction:column;background:linear-gradient(165deg,#1a2440,#121a32);
+  border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);animation:rise .3s cubic-bezier(.2,.8,.2,1)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--line)}
+.modal-head h2{font-size:19px}
+.xbtn{width:34px;height:34px;border-radius:10px;background:var(--surface2);border:1px solid var(--line);font-size:16px;transition:border-color .15s,transform .15s}
+.xbtn:hover{border-color:var(--danger);transform:rotate(90deg)}
+.modal-body{padding:18px 22px;overflow-y:auto}
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tab{padding:8px 16px;border-radius:10px;font-size:13px;font-weight:700;background:var(--surface2);border:1px solid var(--line);color:var(--muted);transition:all .15s}
+.tab.on{color:#0a0f1e;background:linear-gradient(135deg,var(--info),var(--violet));border-color:transparent}
+.jgrid{display:flex;flex-direction:column;gap:12px}
+.jcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:15px 17px}
+.jcard.locked{opacity:.6}
+.jcard .card-head{margin-bottom:8px}
+.jcard .card-ico{font-size:30px}
+.jcard .card-title{font-size:16px}
+.jcard .card-text{font-size:13px;margin-bottom:10px}
+.jopts{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.jopt{font-size:12.5px;color:#c3cde6;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lesson{font-size:12.5px;line-height:1.55;color:#bfe9d4;background:rgba(63,214,140,.07);border-left:3px solid var(--money);padding:8px 12px;border-radius:0 9px 9px 0}
+.cheatbar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(255,93,162,.08);border:1px solid rgba(255,93,162,.3);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:13px;flex-wrap:wrap}
+.cheatbar .btn{padding:8px 14px;font-size:12px}
+.hist{display:flex;flex-direction:column;gap:6px}
+.hrow{display:flex;gap:12px;align-items:baseline;padding:9px 12px;border-radius:10px;background:var(--surface);font-size:13px}
+.hrow b{color:var(--info);min-width:64px}
+.hrow .hmoney{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums;color:var(--money)}
+.faq h3{font-size:15px;color:var(--info);margin:16px 0 8px}
+.faq h3:first-child{margin-top:0}
+.faq p,.faq li{font-size:13.5px;line-height:1.7;color:#c3cde6}
+.faq ul{margin-left:18px}
+.faq table{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px}
+.faq td,.faq th{padding:7px 10px;border:1px solid var(--line);text-align:left}
+.faq th{background:var(--surface2);color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.8px}
+.efx{display:flex;flex-direction:column;gap:10px}
+.efx-row{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:13px 15px}
+.efx-row .eico{font-size:26px}
+.efx-row .ebody{flex:1}
+.efx-row b{font-size:14px;display:block}
+.efx-row span{font-size:12px;color:var(--muted)}
+.efx-empty{text-align:center;color:var(--muted);padding:26px 0;font-size:14px}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);z-index:90;background:var(--surface2);
+  border:1px solid var(--info);color:var(--ink);padding:11px 20px;border-radius:12px;font-size:14px;font-weight:600;
+  opacity:0;pointer-events:none;transition:all .3s;box-shadow:var(--shadow)}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#confetti{position:fixed;inset:0;z-index:80;pointer-events:none;overflow:hidden}
+.cf{position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.2}}
+
+@media(max-width:720px){
+  #app{padding:10px 10px 12px}
+  .hud-top{gap:10px}
+  .hud-money,.hud-fat{min-width:100%}
+  .panel{padding:20px 18px}
+  .drow{grid-template-columns:110px 1fr 80px}
+  .btnrow .btn{min-width:100%}
+}
+</style>
+</head>
+<body>
+
+<div id="scenes">
+  <!-- ОФИС / ДЕНЬ -->
+  <div class="scene on" id="sceneDay">
+    <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="dSky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#8fb8ef"/><stop offset=".55" stop-color="#c6dcf7"/><stop offset="1" stop-color="#f2e3c8"/>
+        </linearGradient>
+        <linearGradient id="dWall" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#2a3554"/><stop offset="1" stop-color="#1a2440"/>
+        </linearGradient>
+        <radialGradient id="dSun" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#fff6d8" stop-opacity=".95"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="dDesk" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#3a2c22"/><stop offset="1" stop-color="#241a13"/>
+        </linearGradient>
+      </defs>
+      <rect width="1440" height="900" fill="url(#dWall)"/>
+      <rect x="120" y="70" width="1200" height="560" rx="14" fill="url(#dSky)"/>
+      <circle cx="1050" cy="200" r="230" fill="url(#dSun)"/>
+      <circle cx="1050" cy="200" r="52" fill="#fff2c4"/>
+      <g fill="#7d97c4" opacity=".8">
+        <rect x="180" y="330" width="90" height="300"/><rect x="290" y="270" width="70" height="360"/>
+        <rect x="380" y="360" width="110" height="270"/><rect x="520" y="300" width="80" height="330"/>
+        <rect x="630" y="380" width="120" height="250"/><rect x="780" y="260" width="90" height="370"/>
+        <rect x="900" y="350" width="100" height="280"/><rect x="1030" y="310" width="80" height="320"/>
+        <rect x="1140" y="380" width="120" height="250"/>
+      </g>
+      <g fill="#5f7aa8">
+        <rect x="230" y="420" width="120" height="210"/><rect x="450" y="450" width="140" height="180"/>
+        <rect x="700" y="430" width="130" height="200"/><rect x="960" y="460" width="150" height="170"/>
+      </g>
+      <g fill="#ffe9a8" opacity=".85">
+        <rect x="305" y="290" width="12" height="16"/><rect x="330" y="330" width="12" height="16"/><rect x="305" y="380" width="12" height="16"/>
+        <rect x="800" y="290" width="12" height="16"/><rect x="828" y="340" width="12" height="16"/><rect x="800" y="400" width="12" height="16"/>
+        <rect x="540" y="330" width="12" height="16"/><rect x="566" y="380" width="12" height="16"/>
+        <rect x="1050" y="340" width="12" height="16"/><rect x="1076" y="390" width="12" height="16"/>
+      </g>
+      <g fill="#2a3554">
+        <rect x="120" y="70" width="1200" height="16"/><rect x="120" y="614" width="1200" height="16"/>
+        <rect x="120" y="70" width="16" height="560"/><rect x="1304" y="70" width="16" height="560"/>
+        <rect x="516" y="70" width="14" height="560"/><rect x="916" y="70" width="14" height="560"/>
+        <rect x="120" y="340" width="1200" height="12"/>
+      </g>
+      <rect x="0" y="640" width="1440" height="260" fill="#141c33"/>
+      <rect x="240" y="690" width="960" height="34" rx="8" fill="url(#dDesk)"/>
+      <rect x="300" y="724" width="26" height="176" fill="#241a13"/><rect x="1114" y="724" width="26" height="176" fill="#241a13"/>
+      <rect x="600" y="560" width="240" height="140" rx="10" fill="#0d1428"/>
+      <rect x="612" y="572" width="216" height="112" rx="6" fill="#2b4a7a"/>
+      <rect x="624" y="586" width="120" height="10" rx="5" fill="#5aa7ff" opacity=".8"/>
+      <rect x="624" y="606" width="180" height="8" rx="4" fill="#3fd68c" opacity=".7"/>
+      <rect x="624" y="624" width="150" height="8" rx="4" fill="#5aa7ff" opacity=".5"/>
+      <rect x="624" y="642" width="190" height="8" rx="4" fill="#a78bfa" opacity=".5"/>
+      <rect x="700" y="700" width="40" height="14" fill="#0d1428"/>
+      <rect x="900" y="640" width="52" height="52" rx="6" fill="#c2543a"/>
+      <path d="M926 640 q-30 -36 -8 -62 q10 22 8 62" fill="#2f9e6b"/>
+      <path d="M926 640 q30 -40 12 -66 q-14 24 -12 66" fill="#37b57b"/>
+      <path d="M926 640 q-4 -44 0 -70 q6 26 0 70" fill="#2f9e6b"/>
+      <rect x="420" y="654" width="70" height="38" rx="5" fill="#e8ecf4"/>
+      <rect x="430" y="662" width="50" height="5" rx="2" fill="#94a1c2"/>
+      <rect x="430" y="672" width="40" height="5" rx="2" fill="#94a1c2"/>
+    </svg>
+  </div>
+  <!-- ДОМ / ВЕЧЕР -->
+  <div class="scene" id="sceneEve">
+    <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="eWall" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#241a3a"/><stop offset="1" stop-color="#171129"/>
+        </linearGradient>
+        <linearGradient id="eSky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#2b2153"/><stop offset=".5" stop-color="#7a3b63"/><stop offset="1" stop-color="#e8875a"/>
+        </linearGradient>
+        <radialGradient id="eLamp" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#ffd98a" stop-opacity=".85"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="1440" height="900" fill="url(#eWall)"/>
+      <rect x="880" y="90" width="440" height="420" rx="12" fill="url(#eSky)"/>
+      <circle cx="1180" cy="430" r="46" fill="#ffcf7d"/>
+      <g fill="#3a2a55">
+        <rect x="920" y="300" width="70" height="210"/><rect x="1010" y="260" width="60" height="250"/>
+        <rect x="1090" y="330" width="80" height="180"/><rect x="1190" y="290" width="70" height="220"/>
+      </g>
+      <g fill="#ffdf9e" opacity=".9">
+        <rect x="1026" y="286" width="10" height="13"/><rect x="1046" y="330" width="10" height="13"/>
+        <rect x="1206" y="316" width="10" height="13"/><rect x="1226" y="360" width="10" height="13"/>
+        <rect x="936" y="330" width="10" height="13"/>
+      </g>
+      <g fill="#171129">
+        <rect x="880" y="90" width="440" height="14"/><rect x="880" y="496" width="440" height="14"/>
+        <rect x="880" y="90" width="14" height="420"/><rect x="1306" y="90" width="14" height="420"/>
+        <rect x="1094" y="90" width="12" height="420"/>
+      </g>
+      <rect x="0" y="660" width="1440" height="240" fill="#120d20"/>
+      <ellipse cx="720" cy="800" rx="500" ry="70" fill="#241a3a"/>
+      <circle cx="330" cy="430" r="240" fill="url(#eLamp)"/>
+      <rect x="316" y="430" width="14" height="240" fill="#0d0a18"/>
+      <path d="M270 430 h106 l-20 -70 h-66 z" fill="#c98a3e"/>
+      <ellipse cx="323" cy="672" rx="46" ry="10" fill="#0d0a18"/>
+      <rect x="560" y="560" width="520" height="130" rx="26" fill="#4a3563"/>
+      <rect x="548" y="500" width="60" height="160" rx="22" fill="#5a4278"/>
+      <rect x="1032" y="500" width="60" height="160" rx="22" fill="#5a4278"/>
+      <rect x="600" y="520" width="200" height="70" rx="16" fill="#6b4f8e"/>
+      <rect x="840" y="520" width="200" height="70" rx="16" fill="#6b4f8e"/>
+      <rect x="620" y="690" width="20" height="60" fill="#241a3a"/><rect x="1000" y="690" width="20" height="60" fill="#241a3a"/>
+      <ellipse cx="880" cy="560" rx="52" ry="30" fill="#2b2153"/>
+      <circle cx="912" cy="540" r="20" fill="#2b2153"/>
+      <path d="M902 524 l6 -14 l8 12 z" fill="#2b2153"/><path d="M918 524 l6 -14 l8 12 z" fill="#2b2153"/>
+      <path d="M830 566 q-30 6 -34 -18" stroke="#2b2153" stroke-width="10" fill="none" stroke-linecap="round"/>
+      <rect x="180" y="620" width="120" height="70" rx="8" fill="#3a2c22"/>
+      <rect x="212" y="580" width="44" height="42" rx="6" fill="#e8ecf4"/>
+      <path d="M256 590 q18 8 0 22" stroke="#e8ecf4" stroke-width="7" fill="none"/>
+      <path d="M228 566 q6 -14 0 -26 M242 566 q6 -14 0 -26" stroke="#94a1c2" stroke-width="4" fill="none" opacity=".6" stroke-linecap="round"/>
+    </svg>
+  </div>
+</div>
+<div id="grain"></div><div id="vignette"></div>
+
+<div id="app">
+
+  <!-- СТАРТ -->
+  <section class="screen on" id="startScreen">
+    <div class="hero">
+      
+      <div class="rule-chips">
+        <span class="chip">🎯 Цель: 11 000 ₽</span><span class="chip">💼 Старт: 2 500 ₽</span>
+        <span class="chip">📅 30 дней</span><span class="chip">🏠 Аренда: 1 000 ₽ / нед.</span>
+      </div>
+      <ul class="start-rules">
+        <li>Каждый рабочий день приносит зарплату, но копит усталость.</li>
+        <li>В выходные выбор: отдохнуть или поработать дома.</li>
+        <li>В конце дня может выпасть <b>карточка-событие</b> с выбором.</li>
+        
+        <li>Победа — накопить 11 000 ₽. Поражение — не успеть к 30-му дню или остаться без денег на обязательные расходы.</li>
+      </ul>
+      <div class="btnrow" style="justify-content:center">
+        <button class="btn money" id="btnStart" style="flex:0 1 260px">▶ Начать </button>
+        <button class="btn ghost" id="btnStartFaq" style="flex:0 1 200px">📖 Как играть</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ИГРА -->
+  <section class="screen" id="gameScreen">
+    <div id="hud">
+      <div class="hud-top">
+        <div class="day-chip"><b id="hudDay">День 1 / 30</b><span id="hudWeek">Неделя 1</span></div>
+        <div class="hud-money">
+          <div class="money-row"><span class="money-val" id="hudMoney">2 500 ₽</span><span class="money-goal">/ 11 000 ₽</span></div>
+          <div class="bar" id="goalBar"><i style="width:23%"></i></div>
+        </div>
+        <div class="hud-fat">
+          <div class="fat-row"><span>🔋 Усталость <b id="hudFatVal">0</b>/100</span><span class="fat-band" id="hudBand">×1.0</span></div>
+          <div class="bar" id="fatBar"><i style="width:0%"></i>
+            <div class="fat-ticks"><s style="left:20%"></s><s style="left:40%"></s><s style="left:60%"></s><s style="left:80%"></s><s style="left:90%"></s></div>
+          </div>
+          <div class="fat-row" style="margin-top:3px"><span id="hudBurn" style="color:var(--dim)">до выгорания: 90</span></div>
+        </div>
+        <div class="hud-btns">
+          <button class="hbtn" id="btnEffects">⚡ Эффекты<span class="badge" id="efxBadge" style="display:none">0</span></button>
+          <button class="hbtn" id="btnJournal">📔 Журнал</button>
+          <button class="hbtn" id="btnFaq">❓ Правила</button>
+          <button class="hbtn" id="btnRestart">↺ Заново</button>
+        </div>
+      </div>
+      <div class="hud-sub">
+        <div id="monthStrip"></div>
+        <span class="chip salary" id="hudSalary">Сегодня: +1 150 ₽</span>
+        <span class="chip rentwarn" id="hudRent" style="display:none"></span>
+      </div>
+    </div>
+    <div id="stage"></div>
+  </section>
+
+  <!-- ФИНАЛ -->
+  <section class="screen" id="endScreen"></section>
+</div>
+
+<div id="overlay"><div class="modal" id="modalBox"></div></div>
+<div id="toast"></div>
+<div id="confetti"></div>
+
+<script>
+"use strict";
+/*  ДАННЫЕ  */
+const GOAL=11000, START_MONEY=2500, DAYS=30;
+const WEEKENDS=new Set([6,7,13,14,20,21,27,28]);
+const RENT_DAYS=new Set([7,14,21,28]);
+const isWeekend=d=>WEEKENDS.has(d);
+const fmt=n=>Math.round(n).toLocaleString("ru-RU")+" ₽";
+const sfmt=n=>(n>0?"+":n<0?"−":"")+fmt(Math.abs(n));
+
+const CARDS=[
+ {id:"coffee",n:"Кофе по пути",ico:"☕",r:"simple",when:"any",max:2,tag:"Еда и мелочи",
+  text:"По дороге на работу — кофейня. Зайти?",
+  opts:[{l:"Зайти",m:-250,f:-6},{l:"Пройти мимо",m:0,f:2}],
+  lesson:"Базовая мелкая покупка почти не влияет на бюджет, но повторяясь день за днём, она превращается в заметную статью расходов, которую человек обычно не замечает и не планирует."},
+ {id:"delivery",n:"Доставка вместо готовки",ico:"🍜",r:"simple",when:"any",max:2,tag:"Еда и мелочи",
+  text:"После работы сил на готовку уже нет. Заказать или приготовить?",
+  opts:[{l:"Заказать",m:-450,f:-6},{l:"Приготовить самому",m:0,f:4}],
+  lesson:"Готовая еда — покупка времени и удобства: наценка за сервис и доставку существенно выше себестоимости продуктов."},
+ {id:"club",n:"Друг зовёт поиграть",ico:"🎮",r:"simple",when:"weekend",max:2,tag:"Отдых и развлечения",
+  text:"Друг зовёт вечером поиграть в клуб. Давно не собирались.",
+  opts:[{l:"Согласиться",m:-400,f:-12},{l:"Отказаться",m:0,f:-3}],
+  lesson:"Запланированный отдых снижает риск выгорания и импульсивных покупок позже. Минус: спонтанный досуг «за компанию» оплачивается из денег на цель. Ловушка: социальное давление подменяет твоё собственное решение."},
+ {id:"sidejob",n:"Подработка вечером",ico:"💼",r:"simple",when:"any",max:2,tag:"Доходы",
+  text:"Вечер свободен. Можно поработать, а можно просто отдохнуть.",
+  opts:[{l:"Согласиться",m:900,f:18},{l:"Отказаться",m:0,f:-5}],
+  lesson:"Подработка — это самый быстрый способ ускорить накопления. Но ресурс не бесконечен: хронические переработки снижают продуктивность и позже заставляют платить за восстановление теми же деньгами."},
+ {id:"boss",n:"Срочный заказ от начальника",ico:"📋",r:"simple",when:"any",max:2,tag:"Доходы",
+  text:"Начальник просит доделать срочно.",
+  opts:[{l:"Взять",m:1500,f:20},{l:"Отказаться",m:0,f:0}],
+  lesson:"Работодатель платит больше за срочность и твою усталость."},
+ {id:"taxi",n:"Такси или автобус",ico:"🚕",r:"simple",when:"work",max:2,tag:"Транспорт",
+  text:"После работы сил мало. Такси дороже, зато быстрее и комфортнее.",
+  opts:[{l:"Такси",m:-300,f:-6},{l:"Автобус",m:0,f:4}],
+  lesson:"Обмен денег на время и комфорт: экономит в и силы, но стоит кратно дороже общественного транспорта. Плюс оправдан, когда опоздание/усталость важнее цены поездки."},
+ {id:"sale",n:"Скидка на ненужную вещь",ico:"🏷️",r:"simple",when:"any",max:2,tag:"Импульсивные траты",impulse:true,
+  text:"В магазине скидка 40%. На вещь которую ты давно хотел купить",
+  opts:[{l:"Купить по скидке",m:-900,f:0},{l:"Не покупать",m:0,f:0}],
+  lesson:"Скидка выгодна только тогда, когда применяется к покупке, которую ты и так планировал: вот тогда она реально сокращает расходы. Непланируемая вещь со скидкой — не экономия, а трата."},
+ {id:"lottery",n:"Лотерейный билет",ico:"🎟️",r:"simple",when:"any",max:2,tag:"Ловушки",impulse:true,
+  text:"У метро продают лотерейные билеты. «А вдруг повезёт?»",
+  opts:[{l:"Купить билет",m:-100,f:0,gamble:{chance:.05,win:1000}},{l:"Не покупать",m:0,f:0}],
+  lesson:"Лотерея — это платная эмоция: за небольшую сумму человек покупает надежду и радость предвкушения. Но устроена она так, что на длинной дистанции игрок гарантированно в минусе — разница уходит организатору."},
+ {id:"festival",n:"Бесплатный фестиваль",ico:"🎪",r:"simple",when:"weekend",max:2,tag:"Отдых и развлечения",
+  text:"В городе бесплатный фестиваль. Но ехать далеко.",
+  opts:[{l:"Поехать",m:-100,f:-12},{l:"Остаться дома",m:0,f:-4}],
+  lesson:"«Бесплатные» события тоже имеют скрытые расходы — транспорт, время, силы."},
+ {id:"avito",n:"Продать мелочь на Авито",ico:"📦",r:"simple",when:"weekend",max:2,tag:"Доходы",
+  text:"На балконе лежат ненужные вещи. Можно сфотографировать, выставить и продать.",
+  opts:[{l:"Выставить",m:600,f:8},{l:"Не возиться",m:0,f:-2}],
+  lesson:"Ненужные вещи — скрытый финансовый резерв, который лежит без дела."},
+ {id:"cashback",n:"Кэшбэк за покупку",ico:"💳",r:"simple",when:"any",max:2,tag:"Импульсивные траты",impulse:true,
+  text:"Онлайн-магазин предлагает штуку, которую ты давно хотел: 800 ₽. Обещают кэшбэк 25% — придёт через 3 дня.",
+  opts:[{l:"Купить",m:-800,f:-8,delay:{days:3,m:200,label:"Кэшбэк"}},{l:"Не покупать",m:0,f:0}],
+  lesson:"Кэшбэк стоит расценивать как приятный бонус, он не должен быть целью покупки. На кэшбэке вы не зарабатываете, а только компенсируете небольшую часть трат."},
+ {id:"charger",n:"Зарядка сломалась",ico:"🔌",r:"simple",when:"any",max:1,tag:"Форс-мажор",noChoice:true,
+  text:"Зарядка от телефона сломалась. Работать без телефона нельзя.",
+  opts:[{l:"Купить новую",m:-400,f:0}],
+  lesson:"Форс-мажорные ситуации случаются у всех и всегда не вовремя. Именно под такие дни существует финансовая подушка."},
+ {id:"groceries",n:"Закупка продуктов на неделю",ico:"🛒",r:"medium",when:"any",max:1,tag:"Планирование",
+  text:"В магазине акция. Купить продуктов сразу на неделю?",dyn:"daysLeft",
+  opts:[{l:"Закупиться",m:-1200,f:0,groceries:7},{l:"Не покупать",m:0,f:0}],
+  lesson:" Оптовая экономия: снижает цену и число походов в магазин, экономя деньги и время."},
+ {id:"loan",n:"Друг просит в долг",ico:"🤝",r:"medium",when:"any",max:1,tag:"Долг",maxDay:28,
+  text:"Друг просит 1 000 ₽ до конца месяца. Говорит, вернёт с зарплаты.",
+  opts:[{l:"Дать",m:-1000,f:0,loan:{days:2,chance:.5,m:2000}},{l:"Не давать",m:0,f:0}],
+  lesson:"С точки зрения бюджета это сделка без гарантии и без процента: деньги могут вернуться поздно, частично или не вернуться."},
+ {id:"trip",n:"Выезд на выходные",ico:"🏕️",r:"medium",when:"weekend",max:1,tag:"Отдых и развлечения",
+  text:"Друг предлагает уехать на два дня за город отдохнуть.",
+  opts:[{l:"Согласиться",m:-500,f:-40,trip:2},{l:"Отказаться",m:0,f:0}],
+  lesson:"Полноценный отдых вне дома сбрасывает накопленную усталость лучше, чем вечер на диване, и в этом смысле бывает даже выгодным."},
+ {id:"oldtech",n:"Продать старую технику",ico:"🖥️",r:"medium",when:"weekend",max:1,tag:"Доходы",
+  text:"У тебя лежит старая техника, которой давно не пользуешься.Продать?.",
+  opts:[{l:"Продать быстро",m:1800,f:12},{l:"Оставить себе",m:0,f:0}],
+  lesson:"Крупные скрытые резервы могут сильно приблизить цель."},
+ {id:"sub",n:"Бесплатная подписка",ico:"📺",r:"medium",when:"any",max:1,tag:"Подписки",
+  text:"Сервис доставки предлагает подписку бесплатно на 14 дней: бесплатная доставка и скидки. Через 14 дней спишется 899 ₽. Отключить можно в любой день.",
+  opts:[{l:"Подключить",m:0,f:0,sub:14},{l:"Отказаться",m:0,f:0}],
+  lesson:"Бесплатный период — проверка на твою невнимательность: модель рассчитана на то, что большинство не отменит списание, и деньги уйдут автоматически."},
+ {id:"illness",n:"Болезнь",ico:"🤒",r:"rare",when:"any",max:1,tag:"Форс-мажор",noChoice:true,
+  text:"Проснулся с температурой. Врач сказал сидеть дома минимум пару дней.",
+  opts:[],
+  lesson:"Причина, по которой существует финансовая подушка: доход останавливается, а расходы нет, а часто ещё и растут."},
+ {id:"bonus",n:"Премия",ico:"🎁",r:"rare",when:"any",max:1,tag:"Доходы",noChoice:true,
+  text:"Неожиданная премия за работу.",
+  opts:[{l:"Забрать",m:2500,f:0}],
+  lesson:"Нерегулярный доход: приятный, но не гарантированный."}
+];
+const CARD_BY_ID=Object.fromEntries(CARDS.map(c=>[c.id,c]));
+const TAG_COLORS={"Зарплата":"#3fd68c","Доходы":"#2dd4bf","Быт и аренда":"#94a1c2","Еда и мелочи":"#ffc24b",
+ "Транспорт":"#5aa7ff","Отдых и развлечения":"#a78bfa","Импульсивные траты":"#ff5da2","Ловушки":"#ff4d6d",
+ "Долг":"#ff8a3d","Подписки":"#ff5da2","Планирование":"#2dd4bf","Форс-мажор":"#ff8a3d"};
+
+/*  СОСТОЯНИЕ  */
+let S=null;
+function newState(){
+  return {
+    day:1, money:START_MONEY, fatigue:0, phase:"day",
+    schedule:null, weekendMode:null, pendingCard:null, dayType:null,
+    burnoutLeft:0, tripUntil:0, groceriesUntil:0,
+    sub:null, loan:null, cashbacks:[],
+    seen:new Set(), revealed:false, history:[],
+    totals:{earned:0,spent:0,byTag:{}},
+    moneyEnd:[], impulseEnd:[], impulseCum:0,
+    counters:{work:0,rest:0,home:0,burnout:0,illness:0,trip:0,cards:0},
+    ending:null, dayLines:[], dayFatDelta:0, projected:0
+  };
+}
+function tagAdd(tag,gained,spent){
+  const t=S.totals.byTag[tag]||(S.totals.byTag[tag]={g:0,s:0});
+  t.g+=gained||0; t.s+=spent||0;
+}
+function gain(n,tag){S.money+=n;S.totals.earned+=n;tagAdd(tag,n,0);}
+function spend(n,tag){S.money-=n;S.totals.spent+=n;tagAdd(tag,0,n);if(CARD_BY_ID&&S._impulseTag)S.impulseCum+=n;}
+
+/*  ГЕНЕРАЦИЯ МЕСЯЦА  */
+function rnd(n){return Math.floor(Math.random()*n)}
+function pick(a){return a[rnd(a.length)]}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
+function genSchedule(){
+  const workdays=[];for(let d=1;d<=DAYS;d++)if(!isWeekend(d))workdays.push(d);
+  const quiet=new Set([1]);
+  shuffle(workdays.filter(d=>d!==1)).slice(0,6).forEach(d=>quiet.add(d));
+  const cards={}, blocked=new Set();
+  const rareCandidates=[];for(let d=3;d<=27;d++)if(!quiet.has(d))rareCandidates.push(d);
+  const rareDay=pick(rareCandidates);
+  const rareType=Math.random()<.5?"illness":"bonus";
+  let illnessDays=new Set(), illnessDur=0;
+  if(rareType==="illness"){
+    illnessDur=1+rnd(3);
+    for(let i=0;i<illnessDur;i++){const d=rareDay+i;if(d<=DAYS){illnessDays.add(d);blocked.add(d);}}
+  } else {cards[rareDay]="bonus";blocked.add(rareDay);}
+  const mediums=shuffle(CARDS.filter(c=>c.r==="medium"));
+  for(const c of mediums){
+    const cand=[];
+    for(let d=1;d<=DAYS;d++){
+      if(quiet.has(d)||blocked.has(d))continue;
+      if(c.when==="weekend"&&!isWeekend(d))continue;
+      if(c.maxDay&&d>c.maxDay)continue;
+      cand.push(d);
+    }
+    if(cand.length){const d=pick(cand);cards[d]=c.id;blocked.add(d);}
+  }
+  const counts={};let prevDay=0,prevId=null;
+  for(let d=1;d<=DAYS;d++){
+    if(quiet.has(d)||blocked.has(d))continue;
+    const elig=CARDS.filter(c=>{
+      if(c.r!=="simple")return false;
+      if((counts[c.id]||0)>=c.max)return false;
+      if(c.when==="weekend"&&!isWeekend(d))return false;
+      if(c.when==="work"&&isWeekend(d))return false;
+      if(d===prevDay+1&&c.id===prevId)return false;
+      return true;
+    });
+    if(!elig.length)continue;
+    const c=pick(elig);cards[d]=c.id;counts[c.id]=(counts[c.id]||0)+1;prevDay=d;prevId=c.id;
+  }
+  return {quiet,cards,rareDay,rareType,illnessDays,illnessDur};
+}
+
+/*  ПОЛОСЫ / ЗП  */
+function band(f){
+  if(f<=20)return{m:1,name:"",col:"var(--money)"};
+  if(f<=40)return{m:.85,name:"",col:"var(--fat1)"};
+  if(f<=60)return{m:.7,name:"",col:"var(--fat1)"};
+  if(f<=80)return{m:.5,name:"",col:"var(--fat2)"};
+  if(f<=89)return{m:.3,name:"",col:"var(--fat3)"};
+  return{m:0,name:"",col:"var(--fat3)"};
+}
+function baseSalary(type,mode){
+  if(type==="work")return 1150;
+  if(type==="weekend"&&mode==="home")return 300;
+  return 0;
+}
+function baseExpense(type,mode){
+  if(type==="work")return 500;
+  if(type==="weekend")return mode==="home"?300:200;
+  if(type==="burnout"||type==="illness")return 400;
+  if(type==="trip")return 200;
+  return 0;
+}
+function baseFatigue(type,mode){
+  if(type==="work")return 5;
+  if(type==="weekend")return mode==="home"?2:-15;
+  if(type==="burnout")return -30;
+  if(type==="illness")return 10;
+  return 0;
+}
+function expenseMods(){
+  let mod=0;
+  if(S.groceriesUntil>=S.day)mod+=200;
+  if(S.sub&&S.sub.active)mod+=50;
+  return mod;
+}
+function arrivalsToday(){
+  let a=0;
+  S.cashbacks.forEach(c=>{if(c.day===S.day)a+=c.m;});
+  if(S.loan&&S.loan.day===S.day&&S.loan.will)a+=S.loan.m;
+  return a;
+}
+function subChargeToday(){return S.sub&&S.sub.active&&S.sub.chargeDay===S.day?899:0;}
+
+/*  ТИП ДНЯ  */
+function resolveDayType(){
+  if(S.tripUntil>=S.day)return"trip";
+  if(S.schedule.illnessDays.has(S.day))return"illness";
+  if(S.burnoutLeft>0)return"burnout";
+  if(S.fatigue>=90){S.burnoutLeft=1+rnd(2);return"burnout";}
+  return isWeekend(S.day)?"weekend":"work";
+}
+
+/*  HUD  */
+const $=id=>document.getElementById(id);
+function buildStrip(){
+  const el=$("monthStrip");el.innerHTML="";
+  for(let d=1;d<=DAYS;d++){
+    const c=document.createElement("div");
+    c.className="mcell"+(isWeekend(d)?" we":"")+(RENT_DAYS.has(d)?" rent":"");
+    c.title="День "+d+(isWeekend(d)?" · выходной":"")+(RENT_DAYS.has(d)?" · аренда":"");
+    c.dataset.d=d;el.appendChild(c);
+  }
+}
+function updateHUD(){
+  $("hudDay").textContent="День "+S.day+" / "+DAYS;
+  $("hudWeek").textContent="Неделя "+Math.ceil(S.day/7);
+  const mv=$("hudMoney");mv.textContent=fmt(S.money);
+  mv.className="money-val"+(S.money<600?" crit":S.money<1500?" low":"");
+  $("goalBar").firstElementChild.style.width=Math.min(100,S.money/GOAL*100)+"%";
+  const b=band(S.fatigue);
+  $("hudFatVal").textContent=S.fatigue;
+  const hb=$("hudBand");hb.textContent=b.name+" ×"+b.m.toFixed(2).replace(/0$/,"");
+  hb.style.color=b.col;
+  $("fatBar").firstElementChild.style.width=S.fatigue+"%";
+  $("hudBurn").textContent=S.fatigue>=90?"⚠ выгорание!":"до выгорания: "+(90-S.fatigue);
+  $("hudBurn").style.color=S.fatigue>=80?"var(--fat3)":"var(--dim)";
+  document.querySelectorAll(".mcell").forEach(c=>{
+    const d=+c.dataset.d;c.classList.toggle("past",d<S.day);c.classList.toggle("now",d===S.day);
+  });
+  const type=S.dayType;
+  let sal=0;
+  if(type==="work")sal=Math.round(1150*b.m);
+  else if(type==="weekend")sal=S.weekendMode?Math.round(baseSalary("weekend",S.weekendMode)*b.m):null;
+  const hs=$("hudSalary");
+  if(type==="weekend"&&sal===null){hs.textContent="Выходной: выбери режим";}
+  else if(type==="burnout"||type==="illness"||type==="trip"){hs.textContent="Сегодня без зарплаты";hs.style.color="var(--fat3)";}
+  else{hs.textContent="Сегодня: "+sfmt(sal);hs.style.color="";}
+  const rent=$("hudRent");
+  if(RENT_DAYS.has(S.day)){rent.style.display="";rent.className="chip renttoday";rent.textContent="🏠 Сегодня аренда −1 000 ₽";}
+  else if(RENT_DAYS.has(S.day+1)){rent.style.display="";rent.className="chip rentwarn";rent.textContent="🏠 Завтра аренда −1 000 ₽";}
+  else rent.style.display="none";
+  const n=activeEffects().length;
+  const badge=$("efxBadge");badge.style.display=n?"":"none";badge.textContent=n;
+}
+
+/*  ЭФФЕКТЫ  */
+function activeEffects(){
+  const list=[];
+  if(S.groceriesUntil>=S.day)list.push({ico:"🛒",t:"Закупка продуктов",s:"Расходы −200 ₽/день · ещё "+(S.groceriesUntil-S.day+1)+" дн."});
+  if(S.sub&&S.sub.active){
+    const left=S.sub.chargeDay-S.day;
+    list.push({ico:"📺",t:"Подписка активна",s:left>0?"Расходы −50 ₽/день · списание 899 ₽ через "+left+" дн.":"Списание сегодня!",cancel:true,
+      note:S.sub.chargeDay>DAYS?"Списание выпадает за пределы месяца — его не будет.":""});
+  }
+  if(S.loan&&S.loan.day>=S.day)list.push({ico:"🤝",t:"Долг друга",s:S.loan.will?"Вернёт 2 000 ₽ через "+(S.loan.day-S.day)+" дн.":"Друг пока молчит… возврат под вопросом."});
+  S.cashbacks.forEach(c=>{if(c.day>=S.day)list.push({ico:"💳",t:"Кэшбэк в пути",s:"+"+fmt(c.m)+" через "+(c.day-S.day)+" дн."});});
+  if(S.tripUntil>=S.day)list.push({ico:"🏕️",t:"Выезд за город",s:"Ещё "+(S.tripUntil-S.day+1)+" дн. без зарплаты и карточек."});
+  if(S.burnoutLeft>0)list.push({ico:"🔥",t:"Выгорание",s:"Осталось "+S.burnoutLeft+" дн. восстановления."});
+  if(S.schedule.illnessDays.has(S.day))list.push({ico:"🤒",t:"Болезнь",s:"Сегодня день болезни."});
+  return list;
+}
+function cancelSub(){
+  if(S.sub&&S.sub.active){S.sub.active=false;toast("📺 Подписка отключена — автосписания не будет");updateHUD();openEffects();}
+}
+
+/*  РЕНДЕР ДНЯ  */
+function setScene(eve){
+  $("sceneDay").classList.toggle("on",!eve);
+  $("sceneEve").classList.toggle("on",eve);
+}
+function startDay(){
+  S.phase="day";S.weekendMode=null;S.pendingCard=null;S.dayLines=[];S.dayFatDelta=0;
+  S.dayType=resolveDayType();
+  if(S.dayType==="burnout"&&S.burnoutLeft>0){}
+  setScene(false);
+  updateHUD();
+  renderDay();
+}
+function fxChips(o){
+  let h="";
+  if(o.m)h+=`<span class="${o.m>0?"pos":"neg"}">${sfmt(o.m)}</span>`;
+  if(o.f)h+=`<span class="fat">${o.f>0?"+":"−"}${Math.abs(o.f)} усталости</span>`;
+  if(o.delay)h+=`<span class="pos">+${fmt(o.delay.m)} через ${o.delay.days} дн.</span>`;
+  if(o.loan)h+=`<span class="neu">50/50: +${fmt(o.loan.m)} через ${o.loan.days} дн.</span>`;
+  if(o.groceries)h+=`<span class="pos">−200 ₽/день · ${o.groceries} дн.</span>`;
+  if(o.sub)h+=`<span class="pos">−50 ₽/день · ${o.sub} дн.</span><span class="neg">потом 899 ₽</span>`;
+  if(o.trip)h+=`<span class="fat">−40 усталости</span><span class="neu">${o.trip} дн. без ЗП</span>`;
+  if(o.gamble)h+=`<span class="neu">шанс 5%: +${fmt(o.gamble.win)}</span>`;
+  if(!h)h=`<span class="neu">без эффектов</span>`;
+  return `<div class="fx">${h}</div>`;
+}
+function cardText(c){
+  let t=c.text;
+  if(c.dyn==="daysLeft")t+=` <b style="color:var(--info)">Осталось дней: ${DAYS-S.day}.</b>`;
+  return t;
+}
+function renderDay(){
+  const st=$("stage");const type=S.dayType;
+  if(type==="trip"||type==="illness"||type==="burnout"){
+    const info={
+      trip:{ico:"🏕️",tag:"Выезд за город",txt:"Ты за городом с друзьями. Зарплаты нет, расходы небольшие, усталость не меняется. Карточки не выпадают."},
+      illness:{ico:"🤒",tag:"Болезнь",txt:"Температура. Врач велел сидеть дома. Зарплаты нет, расходы −400 ₽, усталость растёт. Карточки не выпадают."},
+      burnout:{ico:"🔥",tag:"Выгорание",txt:"Усталость>90. День потерян: зарплаты нет, расходы −400 ₽, зато усталость −30. Осталось дней: "+S.burnoutLeft+"."}
+    }[type];
+    if(type==="illness")S.seen.add("illness");
+    st.innerHTML=`<div class="panel">
+      <span class="phase-tag special">${info.tag}</span>
+      <div class="quiet-ico">${info.ico}</div>
+      <p class="quiet-text">${info.txt}</p>
+      <button class="btn primary block" data-act="resolve">К вечеру →</button>
+    </div>`;
+    return;
+  }
+  if(type==="weekend"&&!S.weekendMode){
+    const b=band(S.fatigue);
+    st.innerHTML=`<div class="panel">
+      <span class="phase-tag">🛋 Выходной · день ${S.day}</span>
+      <div class="card-head"><span class="card-ico">🌤️</span><div><div class="card-title">Как проведёшь выходной?</div></div></div>
+      <p class="card-text">Отдых восстановит силы, но расходы идут и в выходные. Работа дома принесёт немного денег.</p>
+      <div class="opts">
+        <button class="opt" data-act="weekend" data-mode="rest"><b>😴 Отдохнуть</b>
+          <div class="fx"><span class="neg">−200 ₽</span><span class="pos">−15 усталости</span></div></button>
+        <button class="opt" data-act="weekend" data-mode="home"><b>💻 Поработать дома</b>
+          <div class="fx"><span class="pos">+${fmt(Math.round(300*b.m))}</span><span class="neg">−300 ₽</span><span class="fat">+2 усталости</span></div></button>
+      </div>
+    </div>`;
+    return;
+  }
+  const cid=S.schedule.cards[S.day];
+  const quiet=S.schedule.quiet.has(S.day)||!cid;
+  if(quiet){
+    st.innerHTML=`<div class="panel">
+      <span class="phase-tag">${type==="weekend"?"🛋 Выходной":"🏢 Рабочий день"} · день ${S.day}</span>
+      <div class="quiet-ico">🌤️</div>
+      <p class="quiet-text">День прошёл обычно. Ничего интересного не случилось.</p>
+      <button class="btn primary block" data-act="resolve">К вечеру →</button>
+    </div>`;
+    return;
+  }
+  const c=CARD_BY_ID[cid];S.seen.add(cid);S.counters.cards++;
+  const proj=projectedMoney();
+  let optsHtml="";
+  if(c.noChoice){
+    const o=c.opts[0];
+    optsHtml=`<button class="opt" data-act="card" data-i="0"><b>${o.l}</b>${fxChips(o)}</button>`;
+  }else{
+    optsHtml=c.opts.map((o,i)=>{
+      const locked=o.m<0&&Math.abs(o.m)>proj;
+      return `<button class="opt" data-act="card" data-i="${i}" ${locked?"disabled":""}>
+        <b>${o.l}</b>${fxChips(o)}${locked?'<div class="fx"><span class="lock">не хватает денег</span></div>':""}</button>`;
+    }).join("");
+  }
+  const rar={simple:"Обычная",medium:"Необычная",rare:"Редкая"}[c.r];
+  st.innerHTML=`<div class="panel">
+    <span class="phase-tag">${type==="weekend"?"🛋 Выходной":"🏢 Рабочий день"} · день ${S.day}</span>
+    <div class="card-head"><span class="card-ico">${c.ico}</span>
+      <div><div class="card-title">${c.n}</div><span class="rarity ${c.r}">${rar}</span></div></div>
+    <p class="card-text">${cardText(c)}</p>
+    <div class="opts">${optsHtml}</div>
+  </div>`;
+}
+function projectedMoney(){
+  const b=band(S.fatigue);
+  const sal=Math.round(baseSalary(S.dayType,S.weekendMode)*b.m);
+  const exp=Math.max(0,baseExpense(S.dayType,S.weekendMode)-expenseMods());
+  const rent=RENT_DAYS.has(S.day)?1000:0;
+  return S.money+sal-exp-rent+arrivalsToday()-subChargeToday();
+}
+
+/*  РАЗРЕШЕНИЕ ДНЯ  */
+function line(lbl,val,cls){S.dayLines.push({lbl,val,cls});}
+function resolveDay(cardOpt){
+  const type=S.dayType,b=band(S.fatigue);
+  const sal=Math.round(baseSalary(type,S.weekendMode)*b.m);
+  let exp=baseExpense(type,S.weekendMode);
+  const mods=expenseMods();
+  const gSave=(S.groceriesUntil>=S.day)?Math.min(200,exp):0;
+  const sSave=(S.sub&&S.sub.active)?Math.min(50,exp-gSave):0;
+  exp=Math.max(0,exp-gSave-sSave);
+  const rent=RENT_DAYS.has(S.day)?1000:0;
+  let fat=baseFatigue(type,S.weekendMode);
+  let bust=null;
+
+  if(sal>0){gain(sal,"Зарплата");line("💼 Зарплата"+(b.m<1?" (×"+b.m+")":""),sal,"pos");}
+  else line("💼 Зарплата",0,"zero");
+  if(gSave>0)tagAdd("Планирование",gSave,0);
+  if(sSave>0)tagAdd("Подписки",sSave,0);
+  const expTag=(type==="burnout"||type==="illness")?"Форс-мажор":"Быт и аренда";
+  spend(exp,expTag);line("🧾 Расходы"+(mods?" (со скидками)":""),-exp,"neg");
+  if(S.money<0&&!bust)bust="расходы";
+  if(rent){spend(rent,"Быт и аренда");line("🏠 Аренда",-rent,"neg");if(S.money<0&&!bust)bust="аренду";}
+  S.cashbacks=S.cashbacks.filter(c=>{
+    if(c.day===S.day){gain(c.m,"Доходы");line("💳 Кэшбэк пришёл",c.m,"pos");return false;}
+    return c.day>S.day;
+  });
+  if(S.loan&&S.loan.day===S.day){
+    if(S.loan.will){gain(S.loan.m,"Доходы");line("🤝 Друг вернул долг",S.loan.m,"pos");}
+    else line("🤝 Друг так и не вернул долг",0,"zero");
+    S.loan=null;
+  }
+  const charge=subChargeToday();
+  if(charge){spend(charge,"Подписки");S.impulseCum+=charge;line("📺 Автосписание подписки",-charge,"neg");S.sub.active=false;
+    if(S.money<0&&!bust)bust="автосписание";}
+  if(cardOpt){
+    const c=CARD_BY_ID[S.schedule.cards[S.day]];
+    if(cardOpt.m>0){gain(cardOpt.m,c.tag);line(c.ico+" "+c.n,cardOpt.m,"pos");}
+    else if(cardOpt.m<0){
+      const wasImp=c.impulse;spend(-cardOpt.m,c.tag);
+      if(wasImp)S.impulseCum+=-cardOpt.m;
+      line(c.ico+" "+c.n,cardOpt.m,"neg");
+    } else line(c.ico+" "+c.n+" — "+cardOpt.l,0,"zero");
+    if(cardOpt.f){fat+=cardOpt.f;}
+    if(cardOpt.gamble){
+      if(Math.random()<cardOpt.gamble.chance){gain(cardOpt.gamble.win,"Доходы");line("🎉 Выигрыш в лотерею!",cardOpt.gamble.win,"pos");}
+      else line("🎟️ Билет не выиграл",0,"zero");
+    }
+    if(cardOpt.delay){S.cashbacks.push({day:S.day+cardOpt.delay.days,m:cardOpt.delay.m});line("💳 Кэшбэк придёт через "+cardOpt.delay.days+" дн.",0,"zero");}
+    if(cardOpt.loan){S.loan={day:S.day+cardOpt.loan.days,m:cardOpt.loan.m,will:Math.random()<cardOpt.loan.chance};line("🤝 Возврат долга через "+cardOpt.loan.days+" дн. (50/50)",0,"zero");}
+    if(cardOpt.groceries){S.groceriesUntil=S.day+cardOpt.groceries;line("🛒 Скидка на расходы: "+cardOpt.groceries+" дн.",0,"zero");}
+    if(cardOpt.sub){S.sub={active:true,chargeDay:S.day+cardOpt.sub};line("📺 Подписка подключена · списание на день "+(S.day+cardOpt.sub),0,"zero");}
+    if(cardOpt.trip){S.tripUntil=S.day+cardOpt.trip;line("🏕️ Выезд: "+cardOpt.trip+" дн. без зарплаты",0,"zero");}
+  }
+  S.fatigue=Math.max(0,Math.min(100,S.fatigue+fat));
+  S.dayFatDelta=fat;
+  if(type==="work")S.counters.work++;
+  if(type==="weekend")S.weekendMode==="home"?S.counters.home++:S.counters.rest++;
+  if(type==="burnout"){S.counters.burnout++;S.burnoutLeft--;}
+  if(type==="illness")S.counters.illness++;
+  if(type==="trip")S.counters.trip++;
+
+  S.moneyEnd[S.day]=S.money;S.impulseEnd[S.day]=S.impulseCum;
+  S.history.push({d:S.day,type,txt:histText(type,cardOpt),money:S.money});
+  if(bust){S.money=0;S.ending={kind:"bust",reason:bust};line("💥 Не хватило денег на "+bust+" — банкротство",0,"fatal");}
+  else if(S.money>=GOAL)S.ending={kind:"win",day:S.day};
+  else if(S.day>=DAYS)S.ending={kind:"lose",gap:GOAL-S.money};
+  S.phase="evening";
+  setScene(true);updateHUD();renderEvening();
+}
+function histText(type,o){
+  const names={work:"Рабочий день",weekend:S.weekendMode==="home"?"Работа дома":"Отдых",burnout:"Выгорание",illness:"Болезнь",trip:"Выезд"};
+  let t=names[type]||"Обычный день";
+  if(o){const c=CARD_BY_ID[S.schedule.cards[S.day]];t+=" · "+c.n+" («"+o.l+"»)";}
+  else if(S.schedule.quiet.has(S.day)||!S.schedule.cards[S.day])t+=" · тихо";
+  return t;
+}
+function renderEvening(){
+  const lines=S.dayLines.map(l=>{
+    const v=l.val;
+    const cls=l.cls==="fatal"?"fatal":"";
+    const valCls=l.cls==="fatal"?"neg":v>0?"pos":v<0?"neg":"zero";
+    const valTxt=l.cls==="fatal"?l.lbl:(v===0&&l.cls==="zero"?"—":sfmt(v));
+    return `<div class="sum-line ${cls}"><span class="lbl">${l.cls==="fatal"?"💥":l.lbl.split(" ")[0]} ${l.cls==="fatal"?l.lbl:l.lbl.split(" ").slice(1).join(" ")}</span><span class="val ${valCls}">${valTxt}</span></div>`;
+  }).join("");
+  const fatTxt=S.dayFatDelta===0?"усталость не изменилась":(S.dayFatDelta>0?"+":"−")+Math.abs(S.dayFatDelta)+" усталости";
+  const b=band(S.fatigue);
+  const btnLabel=S.ending?(S.ending.kind==="win"?"К победе 🏆":"К итогам месяца →"):"Следующий день →";
+  const btnCls=S.ending&&S.ending.kind==="win"?"money":"primary";
+  $("stage").innerHTML=`<div class="panel">
+    <span class="phase-tag evening">🌙 Вечер · итоги дня ${S.day}</span>
+    <div class="sum-lines">${lines}</div>
+    <div class="sum-total"><span class="lbl">Баланс</span><span class="val" style="color:${S.money<600?"var(--danger)":S.money<1500?"var(--warn)":"var(--money)"}">${fmt(S.money)}</span></div>
+    <p class="fat-note">🔋 ${fatTxt} · сейчас ${S.fatigue}/100 · <b style="color:${b.col}">${b.name}</b>${S.ending&&S.ending.kind==="win"?'<br><b style="color:var(--money)">🎯 Цель достигнута!</b>':""}</p>
+    <div class="btnrow"><button class="btn ${btnCls} block" data-act="next">${btnLabel}</button></div>
+  </div>`;
+}
+
+/*  ФИНАЛ  */
+function renderEnd(){
+  setScene(true);
+  const e=S.ending;
+  const verdict=e.kind==="win"?["win","🏆 Цель достигнута!","Ты накопил "+fmt(GOAL)+" за "+e.day+" дн. Запас сверх цели: "+fmt(S.money-GOAL)+"."]
+    :e.kind==="bust"?["bust","💥 Банкротство","Не хватило денег на "+e.reason+". День "+S.day+"."]
+    :["lose","⏳ Не успел","Месяц закончился. Не хватило "+fmt(e.gap)+" до цели."];
+  const tags=Object.entries(S.totals.byTag).filter(([t,v])=>v.g||v.s);
+  const maxAbs=Math.max(1,...tags.map(([t,v])=>Math.abs(v.g-v.s)));
+  const rows=tags.map(([t,v])=>{
+    const net=v.g-v.s;const col=TAG_COLORS[t]||"#94a1c2";
+    return `<div class="drow"><span class="dname">${t}</span>
+      <div class="dbar"><i style="width:${Math.abs(net)/maxAbs*100}%;background:${col}"></i></div>
+      <span class="dval" style="color:${net>=0?"var(--money)":"var(--fat3)"}">${sfmt(net)}</span></div>`;
+  }).join("");
+  let cfDay=null;
+  for(let d=1;d<=DAYS;d++){if(S.moneyEnd[d]!==undefined&&S.moneyEnd[d]+S.impulseEnd[d]>=GOAL){cfDay=d;break;}}
+  let cf="";
+  if(cfDay&&e.kind==="win"&&cfDay<e.day)cf=`<div class="counterfact">💡 Без импульсивных трат и ловушек цель была бы достигнута на <b>${e.day-cfDay} дн. раньше</b> — на день ${cfDay}.</div>`;
+  else if(cfDay&&e.kind!=="win")cf=`<div class="counterfact">💡 Без импульсивных трат и ловушек ты бы <b>дошёл до цели на день ${cfDay}</b>. Импульсы и ловушки стоили тебе ${fmt(S.impulseCum)}.</div>`;
+  else if(S.impulseCum>0)cf=`<div class="counterfact">💡 На импульсивные траты и ловушки ушло ${fmt(S.impulseCum)}.</div>`;
+  $("endScreen").innerHTML=`<div class="hero">
+    <div class="verdict ${verdict[0]}">${verdict[1]}</div>
+    <p class="end-sub">${verdict[2]}</p>
+    <div class="end-grid">
+      <div class="stat"><b style="color:var(--money)">${fmt(S.totals.earned)}</b><span>заработано</span></div>
+      <div class="stat"><b style="color:var(--fat3)">${fmt(S.totals.spent)}</b><span>потрачено</span></div>
+      <div class="stat"><b>${fmt(S.money)}</b><span>итоговый баланс</span></div>
+      <div class="stat"><b>${S.counters.cards}</b><span>карточек</span></div>
+      <div class="stat"><b>${S.counters.work}</b><span>рабочих дней</span></div>
+      <div class="stat"><b>${S.counters.rest}</b><span>выходных отдыха</span></div>
+      <div class="stat"><b style="color:var(--fat2)">${S.counters.burnout}</b><span>дней выгорания</span></div>
+      <div class="stat"><b style="color:var(--fat2)">${S.counters.illness}</b><span>дней болезни</span></div>
+    </div>
+    <div class="debrief"><h3>куда ушли деньги</h3>${rows||'<p style="color:var(--muted)">Нет данных.</p>'}</div>
+    ${cf}
+    <div class="btnrow" style="justify-content:center">
+      <button class="btn money" data-act="again" style="flex:0 1 260px">↺ Сыграть ещё раз</button>
+      <button class="btn ghost" data-act="endJournal" style="flex:0 1 200px">📔 Журнал</button>
+    </div>
+  </div>`;
+  showScreen("endScreen");
+  if(e.kind==="win")confetti();
+}
+function confetti(){
+  const box=$("confetti");box.innerHTML="";
+  const cols=["#3fd68c","#5aa7ff","#a78bfa","#ffc24b","#ff5da2","#2dd4bf"];
+  for(let i=0;i<80;i++){
+    const s=document.createElement("span");s.className="cf";
+    s.style.left=Math.random()*100+"%";
+    s.style.background=cols[rnd(cols.length)];
+    s.style.animationDuration=(1.1+Math.random()*1.2)+"s";
+    s.style.animationDelay=(Math.random()*.5)+"s";
+    s.style.transform="rotate("+rnd(360)+"deg)";
+    box.appendChild(s);
+  }
+  setTimeout(()=>box.innerHTML="",3000);
+}
+
+
+function openModal(html){$("modalBox").innerHTML=html;$("overlay").classList.add("on");}
+function closeModal(){$("overlay").classList.remove("on");}
+function modalHead(title){return `<div class="modal-head"><h2>${title}</h2><button class="xbtn" data-act="close">✕</button></div>`;}
+function openEffects(){
+  const list=activeEffects();
+  const body=list.length?list.map(e=>`<div class="efx-row"><span class="eico">${e.ico}</span>
+    <div class="ebody"><b>${e.t}</b><span>${e.s}</span>${e.note?`<span style="display:block;color:var(--teal)">${e.note}</span>`:""}</div>
+    ${e.cancel?'<button class="btn danger" style="padding:8px 14px;font-size:12px" data-act="cancelSub">Отключить</button>':""}</div>`).join("")
+    :'<div class="efx-empty">⚡ Сейчас нет активных эффектов.<br>Они появятся после некоторых карточек.</div>';
+  openModal(modalHead("⚡ Активные эффекты")+`<div class="modal-body"><div class="efx">${body}</div></div>`);
+}
+function openJournal(tab){
+  tab=tab||"cards";
+  const tabs=`<div class="tabs"><button class="tab ${tab==="cards"?"on":""}" data-act="jtab" data-t="cards">🃏 Карточки</button>
+    <button class="tab ${tab==="hist"?"on":""}" data-act="jtab" data-t="hist">🕘 История</button></div>`;
+  let body="";
+  if(tab==="cards"){
+    const cheat=`<div class="cheatbar"><span>${S.revealed?"🔓 Чит-режим: открыты все карты.":"🔒 Карточки открываются по мере встречи в игре."}</span>
+      <button class="btn ${S.revealed?"ghost":"danger"}" data-act="cheat">${S.revealed?"Скрыть обратно":"👁 Показать все (чит)"}</button></div>`;
+    const order={simple:0,medium:1,rare:2};
+    const list=CARDS.slice().sort((a,b)=>order[a.r]-order[b.r]);
+    body=cheat+`<div class="jgrid">`+list.map(c=>{
+      const open=S.revealed||S.seen.has(c.id);
+      if(!open)return `<div class="jcard locked"><div class="card-head"><span class="card-ico">🔒</span>
+        <div><div class="card-title">Не открыта</div><span class="rarity ${c.r}">${{simple:"Обычная",medium:"Необычная",rare:"редкая"}[c.r]}</span></div></div>
+        <p class="card-text">Встреть эту карточку в игре, чтобы прочитать её описание и урок.</p></div>`;
+      const opts=c.opts.length?`<div class="jopts">${c.opts.map(o=>`<div class="jopt"><b>${o.l}:</b>${fxChips(o)}</div>`).join("")}</div>`:"";
+      const special=c.id==="illness"?'<div class="jopts"><div class="jopt">1–3 дня: ЗП 0, расходы −400 ₽/день, усталость +10/день.</div></div>':"";
+      return `<div class="jcard"><div class="card-head"><span class="card-ico">${c.ico}</span>
+        <div><div class="card-title">${c.n}</div><span class="rarity ${c.r}">${{simple:"Обычная",medium:"Необычная",rare:"редкая"}[c.r]}</span></div></div>
+        <p class="card-text">${c.text}</p>${opts}${special}<div class="lesson">📚 ${c.lesson}</div></div>`;
+    }).join("")+`</div>`;
+  }else{
+    body=S.history.length?`<div class="hist">`+S.history.slice().reverse().map(h=>
+      `<div class="hrow"><b>День ${h.d}</b><span>${h.txt}</span><span class="hmoney">${fmt(h.money)}</span></div>`).join("")+`</div>`
+      :'<div class="efx-empty">История пока пуста.</div>';
+  }
+  openModal(modalHead("📔 Журнал")+`<div class="modal-body">${tabs}${body}</div>`);
+}
+function openFaq(){
+  openModal(modalHead("❓ Правила и FAQ")+`<div class="modal-body faq">
+    <h3>🎯 Цель</h3><p>Накопить <b>11 000 ₽</b> за 30 дней. Старт — 2 500 ₽. Победа засчитывается сразу, как только баланс достигает цели. Поражение — не успеть к 30-му дню или не суметь оплатить обязательный расход (банкротство).</p>
+    <h3>🔁 Как идёт день</h3><ul>
+      <li>Рабочий день: зарплата начисляется автоматически, расходы −500 ₽, усталость +5.</li>
+      <li>Выходной (дни 6, 7, 13, 14, 20, 21, 27, 28): выбираешь отдых (−200 ₽, −15 усталости) или работу дома (+300 × множитель, −300 ₽, +2 усталости).</li>
+      <li>В конце дня может выпасть карточка с выбором.</li>
+      <li>Аренда 1 000 ₽ списывается на дни 7, 14, 21, 28 — даже в болезнь и выезд.</li></ul>
+    <h3>💼 Как считается зарплата</h3><p>ЗП = база × множитель усталости <b>на начало дня</b>. База: 1 150 ₽ в рабочий день, 300 ₽ за работу дома.</p>
+    <table><tr><th>Усталость</th><th>Множитель</th><th>ЗП</th></tr>
+    <tr><td>0–20</td><td>×1.0</td><td>1 150 ₽</td></tr>
+    <tr><td>21–40</td><td>×0.85</td><td>978 ₽</td></tr>
+    <tr><td>41–60</td><td>×0.7</td><td>805 ₽</td></tr>
+    <tr><td>61–80</td><td>×0.5</td><td>575 ₽</td></tr>
+    <tr><td>81–89</td><td>×0.3</td><td>345 ₽</td></tr>
+    <tr><td>90–100</td><td>×0</td><td>0 ₽</td></tr></table>
+    <h3>🔥 Выгорание</h3><p>Если на начало дня усталость ≥ 90, наступает выгорание на 1–2 дня: зарплаты нет, расходы −400 ₽/день, усталость −30/день. Карточки не выпадают. Если после усталость всё ещё ≥ 90 — выгорание повторяется.</p>
+    <h3>🤒 Болезнь и 🏕️ выезд</h3><p>Болезнь (редкая карточка): 1–3 дня без зарплаты, расходы −400 ₽/день, усталость +10/день. Выезд: 2 дня без зарплаты, расходы −200 ₽/день, усталость заморожена. Аренда в эти дни списывается.</p>
+    <h3>🃏 Карточки</h3><ul>
+      <li>Максимум одна в день.</li>
+      <li>Обычные — до 2 раз за игру, Необычные — по одному разу, редкая — ровно одна (болезнь или премия).</li>
+      <li>Варианты, на которые не хватает денег, заблокированы.</li></ul>
+    <h3>⚡ Отложенные эффекты</h3><p>Кэшбэк приходит через 3 дня (если игра ещё идёт). Долг друга возвращается через 2 дня с шансом 50/50. Закупка снижает расходы на 7 дней. Подписка даёт −50 ₽/день, но через 14 дней списывает 899 ₽. Можно отключить в панели «Эффекты». Все активные эффекты видны там же.</p>
+    <h3>📔 Журнал</h3><p>В журнале карточки открываются постепенно, по мере встречи в игре. Там же их уроки и история всех дней. Кнопка «Показать все» открывает карты сразу.</p>
+  </div>`);
+}
+function openRestart(){
+  openModal(modalHead("↺ Начать заново?")+`<div class="modal-body">
+    <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-bottom:16px">Текущий месяц будет сброшен. Прогресс не сохраняется.</p>
+    <div class="btnrow"><button class="btn danger" data-act="confirmRestart">Да, заново</button>
+    <button class="btn ghost" data-act="close">Отмена</button></div></div>`);
+}
+
+/*  НАВИГАЦИЯ / СОБЫТИЯ  */
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));
+  $(id).classList.add("on");
+}
+function startGame(){
+  S=newState();S.schedule=genSchedule();
+  buildStrip();showScreen("gameScreen");startDay();
+}
+let toastTimer=null;
+function toast(msg){
+  const t=$("toast");t.textContent=msg;t.classList.add("on");
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("on"),2400);
+}
+document.addEventListener("click",e=>{
+  const el=e.target.closest("[data-act]");if(!el)return;
+  const act=el.dataset.act;
+  if(act==="close")closeModal();
+  else if(act==="weekend"){S.weekendMode=el.dataset.mode;updateHUD();renderDay();}
+  else if(act==="card"){
+    const c=CARD_BY_ID[S.schedule.cards[S.day]];const o=c.opts[+el.dataset.i];
+    if(o.m<0&&Math.abs(o.m)>projectedMoney())return;
+    resolveDay(o);
+  }
+  else if(act==="resolve")resolveDay(null);
+  else if(act==="next"){
+    if(S.ending)renderEnd();
+    else{S.day++;startDay();}
+  }
+  else if(act==="again"){showScreen("startScreen");setScene(false);}
+  else if(act==="endJournal")openJournal("cards");
+  else if(act==="cancelSub")cancelSub();
+  else if(act==="cheat"){S.revealed=!S.revealed;openJournal("cards");}
+  else if(act==="jtab")openJournal(el.dataset.t);
+  else if(act==="confirmRestart"){closeModal();showScreen("startScreen");setScene(false);}
+});
+$("btnStart").addEventListener("click",startGame);
+$("btnStartFaq").addEventListener("click",()=>{S=S||newState();if(!S.schedule)S.schedule=genSchedule();openFaq();});
+$("btnEffects").addEventListener("click",openEffects);
+$("btnJournal").addEventListener("click",()=>openJournal("cards"));
+$("btnFaq").addEventListener("click",openFaq);
+$("btnRestart").addEventListener("click",openRestart);
+$("overlay").addEventListener("click",e=>{if(e.target===$("overlay"))closeModal();});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape")closeModal();
+  if($("overlay").classList.contains("on"))return;
+  if(!$("gameScreen").classList.contains("on"))return;
+  if(e.key==="1"||e.key==="2"){
+    const opts=document.querySelectorAll('#stage .opt:not(:disabled)');
+    const idx=+e.key-1;
+    if(S.phase==="day"&&opts[idx])opts[idx].click();
+  }
+  if(e.key==="Enter"){
+    const b=document.querySelector('#stage [data-act="resolve"],#stage [data-act="next"]');
+    if(b)b.click();
+  }
+});
+buildStrip();
+</script>
+</body>
+</html>
